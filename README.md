@@ -44,5 +44,5 @@ A full-stack Trello-style collaborative task management app built with **React**
 - `POST/PATCH/DELETE /api/boards/:boardId/cards/:cardId` | `PATCH /api/boards/:boardId/cards/:cardId/move`
 
 ## Live Demo
-- Frontend: `<your-vercel-url>`
-- Backend: `<your-render-url>/api/health`
+- Frontend: https://collab-board-five-green.vercel.app
+- Backend Health Check: https://collabboard-6c0n.onrender.com/api/health
