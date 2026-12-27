@@ -10,6 +10,7 @@ import {
   getBoardMembers,
   addOrUpdateMember,
   removeMember,
+  getBoardAiSummary,
 } from "../controllers/boardController.js";
 import {
   createList,
@@ -39,6 +40,13 @@ router.get(
 );
 router.patch("/:boardId", requireBoardRole("owner"), updateBoard);
 router.delete("/:boardId", requireBoardRole("owner"), deleteBoard);
+
+// AI Summary
+router.post(
+  "/:boardId/ai-summary",
+  requireBoardRole("owner", "member", "viewer"),
+  getBoardAiSummary
+);
 
 // Members & RBAC
 router.get(

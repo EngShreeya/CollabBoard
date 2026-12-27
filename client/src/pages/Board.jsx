@@ -1,6 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Plus, Trash2 } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Sparkles,
+  AlertTriangle,
+  ArrowRight,
+  RefreshCw,
+} from "lucide-react";
 import {
   DndContext,
   DragOverlay,
@@ -71,6 +78,12 @@ function Board() {
   const [memberError, setMemberError] = useState("");
   const [memberSaving, setMemberSaving] = useState(false);
 
+  // AI Summary modal state
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiSummary, setAiSummary] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
+
   const role = board?.role || "viewer";
   const canEdit = role === "owner" || role === "member";
   const isOwner = role === "owner";
@@ -101,6 +114,24 @@ function Board() {
   useEffect(() => {
     fetchBoard();
   }, [fetchBoard]);
+
+  // AI Summary handler
+  const handleGenerateAiSummary = async () => {
+    setAiOpen(true);
+    setAiLoading(true);
+    setAiError("");
+    try {
+      const res = await api.post(`/boards/${boardId}/ai-summary`);
+      setAiSummary(res.data.summary);
+    } catch (err) {
+      setAiError(
+        err.response?.data?.message ||
+          "Failed to generate AI summary. Please try again."
+      );
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   // Open members modal and load members
   const openMembersModal = async () => {
@@ -449,6 +480,7 @@ function Board() {
         role={role}
         onBack={() => navigate("/dashboard")}
         onOpenMembers={openMembersModal}
+        onOpenAiSummary={handleGenerateAiSummary}
         onDeleteBoard={handleDeleteBoard}
       />
 
@@ -567,10 +599,7 @@ function Board() {
 
       {/* Members & RBAC Modal */}
       {membersOpen && (
-        <Modal
-          title="Board Members"
-          onClose={() => setMembersOpen(false)}
-        >
+        <Modal title="Board Members" onClose={() => setMembersOpen(false)}>
           <div className="space-y-4">
             {memberError && (
               <div className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-sm text-rose-700">
@@ -648,6 +677,112 @@ function Board() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* AI Summary Dashboard Modal */}
+      {aiOpen && (
+        <Modal
+          title="AI Summary Dashboard"
+          onClose={() => setAiOpen(false)}
+        >
+          <div className="space-y-4">
+            {aiLoading && (
+              <div className="py-8 flex flex-col items-center justify-center text-center gap-3">
+                <Sparkles className="text-[#6D4AFF] animate-pulse" size={28} />
+                <p className="text-sm font-medium text-[#5B5282]">
+                  Analyzing your board with Gemini...
+                </p>
+              </div>
+            )}
+
+            {!aiLoading && aiError && (
+              <div className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2.5 text-sm text-rose-700">
+                {aiError}
+              </div>
+            )}
+
+            {!aiLoading && !aiError && aiSummary && (
+              <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+                {/* Overview */}
+                <div className="rounded-lg bg-[#F6F5FB] p-3.5 border border-[#EAE7F5]">
+                  <p className="text-xs font-semibold text-[#6D4AFF] uppercase tracking-wide flex items-center gap-1.5 mb-1.5">
+                    <Sparkles size={14} />
+                    Overview
+                  </p>
+                  <p className="text-sm text-[#2E284A] leading-relaxed">
+                    {aiSummary.overview}
+                  </p>
+                </div>
+
+                {/* Bottlenecks */}
+                {aiSummary.bottlenecks?.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide flex items-center gap-1.5 mb-2">
+                      <AlertTriangle size={14} />
+                      Bottlenecks
+                    </p>
+                    <ul className="space-y-1.5">
+                      {aiSummary.bottlenecks.map((item, idx) => (
+                        <li
+                          key={idx}
+                          className="text-sm text-[#2E284A] bg-amber-50 border border-amber-100 rounded-lg px-3 py-2"
+                        >
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Next Steps */}
+                {aiSummary.nextSteps?.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold text-[#5B5282] uppercase tracking-wide flex items-center gap-1.5 mb-2">
+                      <ArrowRight size={14} />
+                      Suggested Next Steps
+                    </p>
+                    <ul className="space-y-1.5">
+                      {aiSummary.nextSteps.map((step, idx) => (
+                        <li
+                          key={idx}
+                          className="text-sm text-[#2E284A] bg-white border border-[#EAE7F5] rounded-lg px-3 py-2 flex items-start gap-2"
+                        >
+                          <span className="text-[#6D4AFF] font-semibold">
+                            {idx + 1}.
+                          </span>
+                          <span>{step}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#EAE7F5]">
+              <button
+                type="button"
+                onClick={handleGenerateAiSummary}
+                disabled={aiLoading}
+                className="px-3.5 py-2 rounded-lg border border-[#DCD6EE] text-[#5B5282] hover:bg-[#F6F5FB] disabled:opacity-60 text-sm font-medium flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw
+                  size={14}
+                  className={aiLoading ? "animate-spin" : ""}
+                />
+                Regenerate
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setAiOpen(false)}
+                className="px-4 py-2 rounded-lg bg-[#6D4AFF] hover:bg-[#5A38EB] text-white text-sm font-medium cursor-pointer"
+              >
+                Close
+              </button>
             </div>
           </div>
         </Modal>

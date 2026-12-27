@@ -1,4 +1,4 @@
-import { ArrowLeft, Users, Trash2 } from "lucide-react";
+import { ArrowLeft, Users, Trash2, Sparkles } from "lucide-react";
 
 const ROLE_STYLES = {
   owner: "bg-[#EAE7F5] text-[#6D4AFF]",
@@ -11,6 +11,7 @@ function BoardHeader({
   role,
   onBack,
   onOpenMembers,
+  onOpenAiSummary,
   onDeleteBoard,
 }) {
   return (
@@ -49,6 +50,14 @@ function BoardHeader({
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
+        <button
+          onClick={onOpenAiSummary}
+          className="flex items-center gap-2 text-sm font-medium bg-[#6D4AFF] text-white px-3 py-2 rounded-lg hover:bg-[#5A38EB] transition cursor-pointer"
+        >
+          <Sparkles size={17} />
+          <span className="hidden sm:inline">AI Summary</span>
+        </button>
+
         <button
           onClick={onOpenMembers}
           className="flex items-center gap-2 text-sm font-medium text-[#2E284A] border border-[#DCD6EE] px-3 py-2 rounded-lg hover:bg-[#F6F5FB] hover:text-[#6D4AFF] transition cursor-pointer"

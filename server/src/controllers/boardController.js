@@ -3,6 +3,7 @@ import BoardMembership from "../models/BoardMembership.js";
 import List from "../models/List.js";
 import Card from "../models/Card.js";
 import User from "../models/User.js";
+import { generateBoardSummary } from "../services/aiService.js";
 
 // GET /api/boards — all boards where current user is a member
 export const getMyBoards = async (req, res) => {
@@ -276,5 +277,42 @@ export const removeMember = async (req, res) => {
   } catch (error) {
     console.error("Remove member error:", error);
     res.status(500).json({ message: "Failed to remove member" });
+  }
+};
+
+// POST /api/boards/:boardId/ai-summary — any board member
+export const getBoardAiSummary = async (req, res) => {
+  try {
+    const { boardId } = req.params;
+
+    const board = await Board.findById(boardId);
+    if (!board) {
+      return res.status(404).json({ message: "Board not found" });
+    }
+
+    const [lists, cards] = await Promise.all([
+      List.find({ board: boardId }).sort({ position: 1, createdAt: 1 }),
+      Card.find({ board: boardId }).sort({ position: 1, createdAt: 1 }),
+    ]);
+
+    const normalizedCards = cards.map((card) => ({
+      title: card.title,
+      description: card.description,
+      position: card.position,
+      listId: card.list,
+    }));
+
+    const summary = await generateBoardSummary({
+      boardTitle: board.title,
+      lists,
+      cards: normalizedCards,
+    });
+
+    res.status(200).json({ summary });
+  } catch (error) {
+    console.error("AI summary error:", error);
+    res.status(500).json({
+      message: "Failed to generate AI summary. Please try again.",
+    });
   }
 };
